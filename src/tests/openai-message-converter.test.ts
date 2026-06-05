@@ -110,14 +110,14 @@ test("OpenAIMessageConverter filters image content for non-multimodal models", (
   assert.deepEqual(result[0]?.content, [{ type: "text", text: "Loaded pixel.png" }]);
 });
 
-test("OpenAIMessageConverter injects reasoning_content in thinking mode", () => {
+test("OpenAIMessageConverter does not inject empty reasoning_content in thinking mode", () => {
   const c = converter();
   const messages: SessionMessage[] = [msg({ role: "assistant", content: "Final answer", messageParams: null })];
 
   const thinking = c.buildMessages(messages, true, "test-model") as Array<{ reasoning_content?: string }>;
   const nonThinking = c.buildMessages(messages, false, "test-model") as Array<{ reasoning_content?: string }>;
 
-  assert.equal(thinking[0]?.reasoning_content, "");
+  assert.equal(Object.prototype.hasOwnProperty.call(thinking[0] ?? {}, "reasoning_content"), false);
   assert.equal(Object.prototype.hasOwnProperty.call(nonThinking[0] ?? {}, "reasoning_content"), false);
 });
 

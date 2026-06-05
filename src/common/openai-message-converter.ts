@@ -106,10 +106,6 @@ export class OpenAIMessageConverter {
     }
     if (typeof messageParams?.reasoning_content === "string") {
       (base as { reasoning_content?: string }).reasoning_content = messageParams.reasoning_content;
-    } else if (thinkingEnabled && message.role === "assistant") {
-      // Thinking-mode providers require every replayed assistant message
-      // to include the reasoning_content field, even when it is empty.
-      (base as { reasoning_content?: string }).reasoning_content = "";
     }
 
     if ((message.role === "user" || message.role === "system") && message.contentParams) {

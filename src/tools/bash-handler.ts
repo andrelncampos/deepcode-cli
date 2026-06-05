@@ -15,7 +15,7 @@ import {
   toNativeCwd,
 } from "../common/shell-utils";
 
-const MAX_OUTPUT_CHARS = 30000;
+const MAX_OUTPUT_CHARS = 8000;
 const MAX_CAPTURE_CHARS = 10 * 1024 * 1024;
 const BACKGROUND_OUTPUT_DIR = path.join(os.tmpdir(), "deepcode-background");
 const TRAILING_BACKGROUND_OPERATOR_PATTERN = /(^|[^\\&])\s*&\s*$/;
@@ -474,7 +474,10 @@ function truncateOutput(output: string): { text: string; truncated: boolean } {
   if (output.length <= MAX_OUTPUT_CHARS) {
     return { text: output, truncated: false };
   }
-  return { text: output.slice(0, MAX_OUTPUT_CHARS), truncated: true };
+  return {
+    text: `${output.slice(0, MAX_OUTPUT_CHARS)}\n... (truncated, showing first ${MAX_OUTPUT_CHARS} of ${output.length} chars)`,
+    truncated: true,
+  };
 }
 
 function buildErrorMessage(exitCode: number | null, signal: string | null, error?: string, timedOut = false): string {

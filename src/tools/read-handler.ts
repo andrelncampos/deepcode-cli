@@ -15,7 +15,7 @@ const DEFAULT_LINE_LIMIT = 2000;
 const MAX_LINE_LENGTH = 2000;
 const PDF_LARGE_PAGE_THRESHOLD = 10;
 const PDF_MAX_PAGE_RANGE = 20;
-const LINE_NUMBER_WIDTH = 6;
+const LINE_NUMBER_WIDTH = 4;
 const DEFAULT_GITIGNORE = [
   "node_modules/",
   ".git/",

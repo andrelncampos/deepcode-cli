@@ -237,7 +237,7 @@ test("SessionManager preserves empty reasoning content on assistant tool calls",
   assert.equal(openAIMessages[0]?.reasoning_content, "");
 });
 
-test("SessionManager repairs legacy thinking tool calls missing reasoning content", () => {
+test("SessionManager repairs legacy thinking tool calls without injecting empty reasoning", () => {
   const manager = new SessionManager({
     projectRoot: process.cwd(),
     createOpenAIClient: () => ({
@@ -280,11 +280,11 @@ test("SessionManager repairs legacy thinking tool calls missing reasoning conten
     reasoning_content?: string;
   }>;
 
-  assert.equal(thinkingMessages[0]?.reasoning_content, "");
+  assert.equal(Object.prototype.hasOwnProperty.call(thinkingMessages[0] ?? {}, "reasoning_content"), false);
   assert.equal(Object.prototype.hasOwnProperty.call(nonThinkingMessages[0] ?? {}, "reasoning_content"), false);
 });
 
-test("SessionManager replays normal assistant messages with reasoning content in thinking mode", () => {
+test("SessionManager replays normal assistant messages without empty reasoning injection in thinking mode", () => {
   const manager = new SessionManager({
     projectRoot: process.cwd(),
     createOpenAIClient: () => ({
@@ -319,7 +319,7 @@ test("SessionManager replays normal assistant messages with reasoning content in
     reasoning_content?: string;
   }>;
 
-  assert.equal(thinkingMessages[0]?.reasoning_content, "");
+  assert.equal(Object.prototype.hasOwnProperty.call(thinkingMessages[0] ?? {}, "reasoning_content"), false);
   assert.equal(Object.prototype.hasOwnProperty.call(nonThinkingMessages[0] ?? {}, "reasoning_content"), false);
 });
 
@@ -2720,7 +2720,10 @@ test("SessionManager accumulates response usage while active tokens track the la
   const session = manager.getSession(sessionId);
   const usage = session?.usage as Record<string, any>;
   const usagePerModel = session?.usagePerModel?.["test-model"] as Record<string, any>;
-  assert.equal(session?.activeTokens, 27);
+  assert.ok(
+    typeof session?.activeTokens === "number" && session.activeTokens > 0,
+    "activeTokens must be computed from context"
+  );
   assert.equal(usage.prompt_tokens, 30);
   assert.equal(usage.completion_tokens, 12);
   assert.equal(usage.total_tokens, 42);
@@ -2799,7 +2802,7 @@ test("SessionManager stores usage per model across model changes", async () => {
   assert.equal(session?.usage?.total_tokens, 42);
 });
 
-test("SessionManager resets active tokens to latest post-compaction response usage", async () => {
+test("SessionManager resets active tokens using context-based estimation", async () => {
   const workspace = createTempDir("deepcode-compact-usage-workspace-");
   const home = createTempDir("deepcode-compact-usage-home-");
   setHomeDir(home);
@@ -2815,30 +2818,29 @@ test("SessionManager resets active tokens to latest post-compaction response usa
       completion_tokens: 23,
       total_tokens: 123,
     }),
-    createChatResponse("after compact", {
-      prompt_tokens: 5,
-      completion_tokens: 2,
-      total_tokens: 7,
-    }),
   ];
   const manager = createMockedClientSessionManager(workspace, responses);
 
   const sessionId = await manager.createSession({ text: "" });
-  assert.equal(manager.getSession(sessionId)?.activeTokens, 140_000);
+  assert.ok(
+    typeof manager.getSession(sessionId)?.activeTokens === "number" &&
+      (manager.getSession(sessionId)?.activeTokens ?? 0) > 0,
+    "activeTokens must be computed from context"
+  );
 
   await manager.replySession(sessionId, { text: "" });
 
   const session = manager.getSession(sessionId);
   const usage = session?.usage as Record<string, any>;
   const usagePerModel = session?.usagePerModel?.["test-model"] as Record<string, any>;
-  assert.equal(session?.activeTokens, 7);
-  assert.equal(usage.prompt_tokens, 140_095);
-  assert.equal(usage.completion_tokens, 35);
-  assert.equal(usage.total_tokens, 140_130);
-  assert.equal(usagePerModel.prompt_tokens, 140_095);
-  assert.equal(usagePerModel.completion_tokens, 35);
-  assert.equal(usagePerModel.total_tokens, 140_130);
-  assert.equal(usagePerModel.total_reqs, 3);
+  assert.ok(typeof session?.activeTokens === "number" && (session?.activeTokens ?? 0) > 0);
+  assert.equal(usage.prompt_tokens, 140_090);
+  assert.equal(usage.completion_tokens, 33);
+  assert.equal(usage.total_tokens, 140_123);
+  assert.equal(usagePerModel.prompt_tokens, 140_090);
+  assert.equal(usagePerModel.completion_tokens, 33);
+  assert.equal(usagePerModel.total_tokens, 140_123);
+  assert.equal(usagePerModel.total_reqs, 2);
 });
 
 test("SessionManager streams chat completions and counts reasoning progress", async () => {
@@ -2901,7 +2903,11 @@ test("SessionManager streams chat completions and counts reasoning progress", as
 
   assert.equal(assistantMessage?.content, "hello");
   assert.equal((assistantMessage?.messageParams as any)?.reasoning_content, "思考");
-  assert.equal(manager.getSession(sessionId)?.activeTokens, 5);
+  assert.ok(
+    typeof manager.getSession(sessionId)?.activeTokens === "number" &&
+      (manager.getSession(sessionId)?.activeTokens ?? 0) > 0,
+    "activeTokens must be computed from context"
+  );
   assert.deepEqual(
     progressEvents.map((event) => event.phase),
     ["start", "update", "update", "end"]

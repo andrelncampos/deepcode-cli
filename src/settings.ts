@@ -317,7 +317,7 @@ export function resolveSettingsSources(
     resolveReasoningEffort(projectEnv.REASONING_EFFORT) ??
     resolveReasoningEffort(userSettings?.reasoningEffort) ??
     resolveReasoningEffort(userEnv.REASONING_EFFORT) ??
-    "max";
+    "high";
 
   const temperature =
     parseTemperature(systemEnv.TEMPERATURE) ??

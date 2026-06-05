@@ -5,4 +5,15 @@ dist/
 .vscode/
 *.tgz
 *.log
-.deepcode/settings.json
+.deepcode/
+
+# ── SDD (Spec-Driven Development) — NÃO SOBE PARA O REPO ──
+specs/
+docs/produto/
+docs/metodo-sdd/
+docs/aprendizados.md
+docs/aprendizados-historico.md
+**/qa-report.json
+**/qa-report.md
+**/audit-report.json
+**/audit-report.md

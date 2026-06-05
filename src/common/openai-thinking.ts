@@ -14,7 +14,7 @@ type ThinkingRequestOptions = {
 export function buildThinkingRequestOptions(
   thinkingEnabled: boolean,
   _baseURL?: string,
-  reasoningEffort: ReasoningEffort = "max"
+  reasoningEffort: ReasoningEffort = "high"
 ): ThinkingRequestOptions {
   const thinking: ThinkingConfig = { type: thinkingEnabled ? "enabled" : "disabled" };
 

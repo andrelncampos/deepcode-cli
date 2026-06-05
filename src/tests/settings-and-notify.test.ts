@@ -336,7 +336,7 @@ test("resolveSettings allows explicit thinkingEnabled to override model defaults
   assert.equal(resolved.thinkingEnabled, false);
 });
 
-test("resolveSettings defaults invalid reasoning effort to max", () => {
+test("resolveSettings defaults invalid reasoning effort to high", () => {
   const resolved = resolveSettings(
     {
       reasoningEffort: "medium" as never,
@@ -348,7 +348,7 @@ test("resolveSettings defaults invalid reasoning effort to max", () => {
     TEST_PROCESS_ENV
   );
 
-  assert.equal(resolved.reasoningEffort, "max");
+  assert.equal(resolved.reasoningEffort, "high");
 });
 
 test("resolveSettings ignores invalid temperature values", () => {
