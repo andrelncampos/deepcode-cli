@@ -1443,14 +1443,17 @@ ${agentInstructions}
         }));
 
         if (refusal) {
+          effortManager.reset();
           return;
         }
 
         if (waitingForUser) {
+          effortManager.reset();
           return;
         }
 
         if (!toolCalls) {
+          effortManager.reset();
           return;
         }
       }

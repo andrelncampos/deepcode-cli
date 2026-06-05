@@ -27,7 +27,11 @@ type ManagerState = {
 // ── Constants ─────────────────────────────────────────────────
 
 const FAILURE_ESCALATION_THRESHOLD = 2;
-const REPETITION_ESCALATION_THRESHOLD = 2;
+/**
+ * Number of consecutive identical tool calls required to trigger escalation.
+ * Per spec: "≥3 consecutive tool calls with identical (name, arguments) pairs".
+ */
+const REPETITION_ESCALATION_THRESHOLD = 3;
 const DEFAULT_DOWNGRADE_THRESHOLD = 5;
 const DOWNGRADE_COOLDOWN_TURNS = 3;
 const ESCALATE_COOLDOWN_TURNS = 2;
@@ -64,14 +68,23 @@ export class RuntimeReasoningEffortManager {
     const allOk = input.toolExecutions.length > 0 && input.toolExecutions.every((e) => e.ok);
 
     this.state.turnsAtCurrentEffort += 1;
-    this.state.downgradeCooldownRemaining = Math.max(0, this.state.downgradeCooldownRemaining - 1);
-    this.state.escalateCooldownRemaining = Math.max(0, this.state.escalateCooldownRemaining - 1);
 
+    let result: ReasoningEffort | null;
     if (this.state.currentEffort === "high") {
-      return this.evaluateEscalation(input, fingerprint, allOk);
+      result = this.evaluateEscalation(input, fingerprint, allOk);
+    } else {
+      result = this.evaluateDowngrade(allOk, fingerprint);
     }
 
-    return this.evaluateDowngrade(allOk, fingerprint);
+    // Only decrement cooldowns when no state change occurred.
+    // If escalate()/downgrade() just fired, the new cooldown was set
+    // and should NOT be decremented in the same turn.
+    if (result === null) {
+      this.state.downgradeCooldownRemaining = Math.max(0, this.state.downgradeCooldownRemaining - 1);
+      this.state.escalateCooldownRemaining = Math.max(0, this.state.escalateCooldownRemaining - 1);
+    }
+
+    return result;
   }
 
   getCurrentEffort(): ReasoningEffort {
@@ -105,6 +118,8 @@ export class RuntimeReasoningEffortManager {
 
     if (!allOk) {
       this.state.consecutiveFailures += 1;
+      // A failure breaks the "identical success" streak.
+      this.state.consecutiveIdenticalCalls = 0;
       if (this.state.consecutiveFailures >= FAILURE_ESCALATION_THRESHOLD) {
         return this.escalate();
       }
@@ -118,7 +133,9 @@ export class RuntimeReasoningEffortManager {
         return this.escalate();
       }
     } else {
-      this.state.consecutiveIdenticalCalls = 0;
+      // First occurrence of this fingerprint — start the streak at 1.
+      // (Per spec: escalation triggers on ≥3 identical calls; the 3rd triggers.)
+      this.state.consecutiveIdenticalCalls = 1;
     }
 
     this.state.lastFingerprint = fingerprint;
